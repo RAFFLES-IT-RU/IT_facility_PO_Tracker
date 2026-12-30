@@ -53,7 +53,9 @@ input,textarea{border:1.5px solid #8f9db2;border-radius:6px;background:#fff;padd
 .row h3 button{border:0;background:none;padding:0;font-weight:inherit;text-align:left}
 .row p{color:var(--soft);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .amt{text-align:right;font-weight:700;white-space:nowrap}.amt small{display:block;font-weight:400;color:var(--soft);font-size:14px}
-.row .btn{justify-self:end}
+.go{display:flex;flex-direction:column;gap:6px;justify-self:end}.btn.mail{border-color:var(--finance);color:var(--finance)}.btn.mail:hover{background:#f7ebf3}
+.pf{background:#f7ebf3;color:var(--finance);font-size:14px;font-weight:600;padding:1px 8px;border-radius:4px;white-space:nowrap}
+.tones{display:flex;gap:18px;margin:12px 0 4px}#modal label.m{font-weight:600;font-size:15px;display:block;margin-top:12px}#modal label.m input,#modal label.m textarea{font-weight:400;font-size:16px;margin-top:4px}#modal details{margin:12px 0 16px}#modal summary{cursor:pointer;font-weight:600;color:var(--us)}
 .track{display:flex;align-items:center}
 .track i{width:16px;height:16px;border-radius:50%;border:2.5px solid #b4bfce;background:#fff;flex:none}
 .track i+i{margin-left:26px;position:relative}
@@ -148,7 +150,7 @@ form.f .chk{display:flex;gap:10px;align-items:center}.chk input{width:20px;heigh
 
 <script>
 /* ============ SETTING: paste your Apps Script Web App URL here ============ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbyU2K5o7Kus4X-QSDp4tzMQTLZ0CWW8yAjTMxOjMjvHyjWTlRLPdHEBmOqP2du2WWWwfw/exec';
+const API_URL = '';
 /* ========================================================================== */
 
 /* ===== CORE RULES (same block in Code.gs and index.html) ===== */
@@ -194,8 +196,9 @@ function derive(po, db, today) {
     r.lateDays = Math.max.apply(null, pending.map(function (x) { return daysBetween(x.dueDate, today); }));
   }
   else if (po.receivedDate) { r.holder = 'us'; r.status = 'Received, PRN not submitted'; r.next = 'prn'; r.current = 4; r.since = later(po.receivedDate, lastPaid); r.lateDays = daysBetween(r.since, today) - LIMITS.usDays; }
+  else if (po.contactedDate && po.payFirst && !pays.length) { r.holder = 'us'; r.status = 'Pay first, PRN not submitted'; r.next = 'prn'; r.current = 4; r.since = po.contactedDate; r.lateDays = daysBetween(r.since, today) - LIMITS.usDays; }
   else if (po.contactedDate) {
-    r.holder = 'vendor'; r.status = 'Waiting for delivery'; r.next = 'receive'; r.current = 3; r.since = later(po.contactedDate, lastPaid);
+    r.holder = 'vendor'; r.status = settled ? 'Paid, waiting for delivery' : 'Waiting for delivery'; r.next = 'receive'; r.current = 3; r.since = later(po.contactedDate, lastPaid);
     r.lateDays = po.expectedDate ? daysBetween(po.expectedDate, today) : daysBetween(r.since, today) - LIMITS.vendorDays;
   }
   else { r.holder = 'us'; r.status = 'Vendor not contacted'; r.next = 'contact'; r.current = 2; r.since = later(po.approvedDate, lastPaid); r.lateDays = daysBetween(r.since, today) - LIMITS.usDays; }
@@ -227,7 +230,7 @@ function applyAction(db, action, data, user, today, newId) {
     if (db.pos.some(function (x) { return x.id !== d.id && x.poNo.toLowerCase() === no.toLowerCase(); })) fail('PO ' + no + ' is already in the tracker.');
     rec = Object.assign({ contactedDate: '', expectedDate: '', receivedDate: '', receivedBy: '', deliveryLink: '', cancelled: '', createdBy: user, createdOn: today }, before || { id: newId() }, {
       poNo: no, vendor: must(d.vendor, 'Vendor'), item: must(d.item, 'Item or service'), amount: money(d.amount),
-      approvedDate: past(d.approvedDate, 'Approved date', true), terms: Math.min(365, Math.max(0, Math.round(Number(d.terms) || 0))), poLink: link(d.poLink), notes: text(d.notes, 1000) });
+      approvedDate: past(d.approvedDate, 'Approved date', true), terms: Math.min(365, Math.max(0, Math.round(Number(d.terms) || 0))), poLink: link(d.poLink), payFirst: d.payFirst ? 'yes' : '', notes: text(d.notes, 1000) });
     if (isNew) db.pos.push(rec); else db.pos[db.pos.indexOf(before)] = rec;
     return { table: 'pos', record: rec, poId: rec.id, log: isNew ? 'Added PO, ' + rm(rec.amount) : 'Edited PO details' + (before.amount !== rec.amount ? ', amount ' + rm(before.amount) + ' to ' + rm(rec.amount) : '') };
   }
@@ -290,7 +293,7 @@ function applyAction(db, action, data, user, today, newId) {
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tag = (w, no) => new RegExp('^' + w, 'i').test(no) ? no : w + ' ' + no;
+const tag = (w, no) => new RegExp('(^|[^a-z])' + w, 'i').test(no) ? no : w + ' ' + no;
 const rm = n => 'RM ' + Number(n || 0).toLocaleString('en-MY', {minimumFractionDigits:2, maximumFractionDigits:2});
 const nice = d => { if (!d) return ''; const [y,m,x] = d.split('-'); return +x + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m-1] + ' ' + y; };
 const localToday = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kuala_Lumpur', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
@@ -342,8 +345,8 @@ function render() {
   document.querySelectorAll('[data-edit]').forEach(b => b.hidden = !canEdit());
   $('#total').innerHTML = `<h2>${rm(total)} still to be paid</h2><p>${plural(open.length,'open PO')}, ${rm(paidYear)} paid in ${year}</p>`;
   $('#copies').innerHTML = ['us','vendor','finance'].map(h => {
-    const l = open.filter(x => x.s.holder === h), late = l.filter(x => x.s.late).length;
-    return `<button class="copy ${h}" data-filter="${h}" aria-pressed="${filter===h}" style="flex-grow:${total ? Math.max(sum(l)/total,.02) : 1}"><b>${HOLD[h]}</b><strong>${rm(sum(l))}</strong><span>${plural(l.length,'PO')}${late ? ', ' + late + ' late' : ''}</span></button>`;
+    const l = open.filter(x => x.s.holder === h), late = l.filter(x => x.s.late).length, ahead = h === 'vendor' ? l.filter(x => x.s.settled).reduce((a,x) => a + x.s.paid, 0) : 0;
+    return `<button class="copy ${h}" data-filter="${h}" aria-pressed="${filter===h}" style="flex-grow:${total ? Math.max(sum(l)/total,.02) : 1}"><b>${HOLD[h]}</b><strong>${rm(sum(l))}</strong><span>${plural(l.length,'PO')}${late ? ', ' + late + ' late' : ''}${ahead ? '<br>' + rm(ahead) + ' paid, not delivered' : ''}</span></button>`;
   }).join('');
   const T = {open:['Open',open], late:['Late',open.filter(x => x.s.late)], question:['Finance questions',open.filter(x => x.s.openQ)], done:['Paid',all.filter(x => x.s.holder==='done')], all:['All',all]};
   $('#tabs').innerHTML = Object.entries(T).map(([k,[n,l]]) => `<button class="tab" data-filter="${k}" aria-pressed="${filter===k}">${n} ${l.length}</button>`).join('');
@@ -355,11 +358,11 @@ function render() {
   $('#list').innerHTML = list.map(({p,s}) => {
     const t = timeText(s);
     return `<div class="row ${s.holder}" data-open="${esc(p.id)}">
-      <div style="min-width:0"><h3><button>${esc(p.vendor)}</button></h3><p title="${esc(p.item)}">${esc(tag('PO',p.poNo))}, ${esc(p.item)}</p></div>
+      <div style="min-width:0"><h3><button>${esc(p.vendor)}</button>${isPayFirst(p,s) ? ' <span class="pf">Pay first</span>' : ''}</h3><p title="${esc(p.item)}">${esc(tag('PO',p.poNo))}, ${esc(p.item)}</p></div>
       <div class="track" role="img" aria-label="${esc(HOLD[s.holder])}: ${esc(s.status)}">${s.steps.map((on,i) => `<i class="${s.current===i+1?'now':on?'on':''}"></i>`).join('')}</div>
       <div class="state"><b>${esc(s.status)}</b><span class="${t.late?'late':''}">${t.t}</span></div>
       <div class="amt">${rm(p.amount)}${s.paid && !s.settled ? `<small>${rm(s.left)} left</small>` : ''}</div>
-      ${canEdit() && s.next ? `<button class="btn" data-open="${esc(p.id)}">${NEXT[s.next]}</button>` : '<span></span>'}
+      <div class="go">${canEdit() && s.next ? `<button class="btn" data-open="${esc(p.id)}">${NEXT[s.next]}</button>` : ''}${canMail(p,s) ? `<button class="btn mail" data-mail="${esc(p.id)}">Email finance</button>` : ''}</div>
     </div>`; }).join('') || (db.pos.length
       ? `<div class="empty"><h3>Nothing here</h3><p>${q ? 'No PO matches your search.' : 'No PO is in this group right now.'}</p><button class="btn" data-do="clear">Show open POs</button></div>`
       : `<div class="empty"><h3>No POs yet</h3><p>Add one as soon as it is approved.</p>${canEdit() ? '<button class="btn main" data-do="new">New PO</button>' : ''}</div>`);
@@ -376,7 +379,7 @@ const poForm = (p={}) => form('savePO', p.id ? {id:p.id} : {},
   inp('PO number','poNo',p.poNo,{req:1}) + inp('Amount (RM)','amount',p.amount,{req:1,type:'number',extra:money}) + inp('Vendor','vendor',p.vendor,{req:1,w:1,extra:'list="vendors"'}) +
   `<datalist id="vendors">${[...new Set(db.pos.map(x => x.vendor))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>` +
   inp('Item or service','item',p.item,{req:1,w:1}) + day('Approved date','approvedDate',p.approvedDate || today,{req:1}) + inp('Payment term (days)','terms',p.terms ?? 30,{type:'number',extra:'min="0" max="365"'}) +
-  url('Link to PO document','poLink',p.poLink) + area('Notes','notes',p.notes), p.id ? 'Save changes' : 'Add PO', p.id ? 'Changes saved' : 'PO added');
+  url('Link to PO document','poLink',p.poLink) + `<label class="w chk"><input type="checkbox" name="payFirst" value="yes" ${p.payFirst?'checked':''}>Pay before delivery</label>` + area('Notes','notes',p.notes), p.id ? 'Save changes' : 'Add PO', p.id ? 'Changes saved' : 'PO added');
 function prnForm(p, s, y) {
   const used = db.payments.filter(x => x.poId===p.id && x.id!==y?.id).reduce((a,x) => a + x.amount, 0);
   return form('savePayment', {poId:p.id, ...(y ? {id:y.id} : {})},
@@ -410,11 +413,12 @@ function renderDrawer() {
       ${F==='paid:'+y.id ? form('addReceipt',{paymentId:y.id}, inp('Amount paid (RM)','amount',z.left.toFixed(2),{req:1,type:'number',extra:money+` max="${z.left}"`}) + day('Paid on','paidDate',today,{req:1}) + `<p class="w meta" data-left="${z.left}">Paid in full. Change the amount if finance paid only part.</p>` + inp('Payment reference','payRef','',{w:1}) + url('Link to payment slip','slipLink'),'Save payment','Payment saved')
         : `<div class="acts">${z.full ? '' : btn('paid:'+y.id, z.paid ? 'Record next payment' : 'Record payment')}${btn('pay:'+y.id,'Edit')}</div>`}</div>`; }).join('');
   const prn = payCards + (F==='prn' ? prnForm(p,s) : live && !s.settled && claimed < p.amount-.005 ? btn('prn', pays.length ? 'Add another PRN' : 'Submit PRN') : '');
+  const mail = canMail(p,s) ? `<p style="margin-top:12px"><button class="btn mail" data-mail="${esc(p.id)}">Email finance</button></p>` : '';
   const ques = qs.map(x => `<div class="pay"><p><b>${esc(x.question)}</b></p><p class="meta">Asked ${nice(x.askedDate)}${x.askedBy ? ' by ' + esc(x.askedBy) : ''}</p>${x.answeredDate ? `<p style="margin-top:6px">${esc(x.answer)}</p><p class="meta">Answered ${nice(x.answeredDate)}</p>` : F==='answer:'+x.id ? form('answer',{id:x.id}, area('Our answer','answer','',1) + day('Answered on','answeredDate',today,{req:1}),'Save answer','Answer saved') : btn('answer:'+x.id,'Answer')}</div>`).join('');
   $('#drawer').innerHTML = `<div class="dh ${s.holder}"><div class="top"><span>${HOLD[s.holder]}</span><button class="x" data-do="close">Close</button></div><h2>${esc(p.vendor)}</h2><p>${esc(tag('PO',p.poNo))}, ${esc(p.item)}</p><p class="big">${rm(p.amount)}</p><p>${esc(s.status)}${t.t ? ', ' + t.t : ''}</p></div>
   <div class="body">${F==='edit' ? poForm(p) : `<ol class="steps ${s.holder}">
-    ${li(1,'PO approved',`<p class="meta">${nice(p.approvedDate)}, ${p.terms}-day payment term</p>${p.notes ? `<p class="meta">${esc(p.notes)}</p>` : ''}<p class="meta">${lnk(p.poLink,'PO document')}</p>${btn('edit','Edit PO')}`)}
-    ${li(2,'Vendor contacted',contact)}${li(3,'Goods or service received',receive)}${li(4,'PRN submitted to finance',prn)}
+    ${li(1,'PO approved',`<p class="meta">${nice(p.approvedDate)}, ${p.terms}-day payment term${p.payFirst ? ', pay before delivery' : ''}</p>${p.notes ? `<p class="meta">${esc(p.notes)}</p>` : ''}<p class="meta">${lnk(p.poLink,'PO document')}</p>${btn('edit','Edit PO')}`)}
+    ${li(2,'Vendor contacted',contact)}${li(3,'Goods or service received',receive)}${li(4,'PRN submitted to finance',prn + mail)}
     ${li(5,'Paid',`<p class="meta">${rm(s.paid)} paid${s.left ? ', ' + rm(s.left) + ' left' : ''}</p>`)}</ol>
   <div class="sec"><h3>Questions from finance</h3>${ques || (F==='ask' ? '' : '<p class="meta">None so far.</p>')}${F==='ask' ? form('ask',{poId:p.id}, area('What did they ask?','question','',1) + inp('Asked by','askedBy') + day('Asked on','askedDate',today,{req:1}),'Save question','Question saved') : live && !s.openQ ? btn('ask','Record a question') : ''}</div>
   <div class="sec"><h3>History</h3><ul class="log">${log.map(x => `<li>${esc(x.action)}<span>${nice(x.at.slice(0,10))} ${esc(x.at.slice(11))}, ${esc(x.user)}</span></li>`).join('') || '<li>No changes yet.</li>'}</ul></div>
@@ -429,15 +433,51 @@ function park() { document.body.append($('#toast')); }
 function reminder() {
   const rows = db.payments.filter(y => !prnState(y, db.receipts).full && !db.pos.find(p => p.id===y.poId)?.cancelled).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
   const text = 'Hi,\n\nThese payments are still pending on our side. Could you let us know the expected payment date for each?\n\n' + rows.map((y,i) => { const p = db.pos.find(x => x.id===y.poId), l = daysBetween(y.dueDate,today), z = prnState(y, db.receipts);
-    return `${i+1}. ${p.vendor}, ${rm(z.left)}${z.paid ? ` balance (${rm(z.paid)} of ${rm(y.amount)} paid)` : ''}\n   ${tag('PO',p.poNo)}, ${tag('PRN',y.prnNo)}${y.invoiceNo ? ', invoice ' + y.invoiceNo : ''}\n   Given to ${y.submittedTo} on ${nice(y.submittedDate)}, due ${nice(y.dueDate)}${l>0 ? ` (${plural(l,'day')} late)` : ''}`; }).join('\n\n') + '\n\nThank you.';
+    return `${i+1}. ${p.vendor}, ${rm(z.left)}${z.paid ? ` balance (${rm(z.paid)} of ${rm(y.amount)} paid)` : ''}\n   ${tag('PO',p.poNo)}, ${tag('PRN',y.prnNo)}${y.invoiceNo ? ', invoice ' + y.invoiceNo : ''}\n   Given to ${y.submittedTo} on ${nice(y.submittedDate)}, due ${nice(y.dueDate)}${l>0 ? ` (${plural(l,'day')} late)` : ''}${p.payFirst && !p.receivedDate ? '\n   Vendor will only deliver after payment' : ''}`; }).join('\n\n') + '\n\nThank you.';
   $('#modal').innerHTML = rows.length ? `<h2>Finance reminder</h2><p class="meta">${plural(rows.length,'unpaid PRN')}. Copy this into your email.</p><textarea class="copytext" aria-label="Reminder text">${esc(text)}</textarea><div class="acts"><button class="btn main" data-do="copy">Copy text</button><button class="link" data-do="closemodal">Close</button></div>`
     : `<h2>Finance reminder</h2><p class="meta" style="margin-bottom:16px">No unpaid PRN right now.</p><button class="btn" data-do="closemodal">Close</button>`;
   $('#modal').showModal();
 }
 
+/* ---------- follow-up email for one PO ---------- */
+const isPayFirst = (p, s) => p.payFirst && !p.receivedDate && !s.settled && !p.cancelled;
+const canMail = (p, s) => canEdit() && !p.cancelled && s.pending.length > 0;
+const TONES = {friendly:'Friendly', firm:'Firm', urgent:'Urgent'};
+let mailId = null, tone = 'friendly';
+const getSign = () => { try { return localStorage.getItem('po_sign') || ''; } catch { return ''; } };
+function mailText(p) {
+  const s = D(p), ys = s.pending, names = [...new Set(ys.map(y => y.submittedTo))], late = Math.max(...ys.map(y => daysBetween(y.dueDate, today)));
+  const total = ys.reduce((a,y) => a + prnState(y, db.receipts).left, 0), one = ys.length === 1, it = one ? 'this payment' : 'these payments';
+  const open = {
+    friendly: `Hope you are well. May I check the status of ${it} to ${p.vendor}?`,
+    firm: `I am following up on ${it} to ${p.vendor}, which ${one ? 'is' : 'are'} still pending.`,
+    urgent: `${one ? 'This payment' : 'These payments'} to ${p.vendor} ${one ? 'needs' : 'need'} your urgent attention${late > 0 ? `, as ${one ? 'it is' : 'the oldest is'} now ${plural(late,'day')} past the due date` : ''}.`}[tone];
+  const close = {
+    friendly: 'If anything is missing from our side, please let me know and I will send it over.',
+    firm: 'Please confirm the payment date. If any document is missing, let me know today so we can settle it.',
+    urgent: 'Please reply today with the payment date, or tell me what is holding it so we can clear it.'}[tone];
+  const blocks = ys.map(y => { const z = prnState(y, db.receipts), l = daysBetween(y.dueDate, today); return [
+    'PRN no: ' + y.prnNo, 'Invoice no: ' + (y.invoiceNo || 'Not recorded'),
+    ...(z.paid ? ['PRN amount: ' + rm(y.amount), 'Paid so far: ' + rm(z.paid), 'Balance due: ' + rm(z.left)] : ['Amount due: ' + rm(z.left)]),
+    'PRN submitted: ' + nice(y.submittedDate), 'Payment due date: ' + nice(y.dueDate) + (l > 0 ? ` (${plural(l,'day')} late)` : l === 0 ? ' (today)' : '')].join('\n'); });
+  return { subject: `${tone === 'urgent' ? 'Urgent: ' : ''}Payment follow-up, ${tag('PO',p.poNo)}, ${p.vendor}, ${rm(total)}`,
+    body: `Hi${names.length === 1 ? ' ' + names[0] : ''},\n\n${open}${isPayFirst(p,s) ? ' The vendor will only deliver after payment is received, so this is holding up the order.' : ''}\n\nPO no: ${p.poNo}\nVendor: ${p.vendor}\nItem: ${p.item}\n${one ? '' : '\n'}${blocks.join('\n\n')}\n\n${close}\n\nThank you.\n\n${getSign() || 'Regards\n' + me.name}` };
+}
+function renderMail() {
+  const p = db.pos.find(x => x.id === mailId), m = mailText(p);
+  $('#modal').innerHTML = `<h2>Email finance</h2><p class="meta">${esc(p.vendor)}, ${esc(tag('PO',p.poNo))}</p>
+    <div class="tones" role="group" aria-label="Tone">${Object.entries(TONES).map(([k,n]) => `<button class="tab" data-tone="${k}" aria-pressed="${tone===k}">${n}</button>`).join('')}</div>
+    <label class="m">Subject<input id="msub" value="${esc(m.subject)}"></label>
+    <label class="m">Message<textarea class="copytext" style="margin:4px 0 0">${esc(m.body)}</textarea></label>
+    <details><summary>Change my signature</summary><label class="m">Saved on this browser only<textarea id="sign" rows="6">${esc(getSign())}</textarea></label><button class="btn" data-do="savesign" style="margin-top:8px">Save signature</button></details>
+    <div class="acts"><button class="btn main" data-do="copy">Copy message</button><button class="btn" data-do="copysub">Copy subject</button><button class="link" data-do="closemodal">Close</button></div>`;
+}
+function openMail(id) { mailId = id; tone = D(db.pos.find(p => p.id === id)).pending.some(y => y.dueDate < today) ? 'firm' : 'friendly'; renderMail(); $('#modal').showModal(); $('#modal').scrollTop = 0; }
+
 /* ---------- events ---------- */
 async function load() { await api('list'); $('#login').hidden = true; $('#app').hidden = false; render(); }
 function showLogin(msg='') { ['#drawer','#modal'].forEach(d => $(d).open && $(d).close()); $('#app').hidden = true; $('#login').hidden = false; $('#login .err').textContent = msg; }
+async function copyFrom(a, msg) { try { await navigator.clipboard.writeText(a.value); } catch { a.select(); document.execCommand('copy'); } toast(msg); }
 const DO = {
   refresh: async () => { await load(); toast('Up to date'); },
   logout: async () => { try { await api('logout'); } catch {} setToken(''); db = {pos:[],payments:[],queries:[],receipts:[],log:[]}; showLogin(); },
@@ -445,12 +485,15 @@ const DO = {
   reminder, clear: () => { filter = 'open'; $('#q').value = ''; render(); },
   close: () => $('#drawer').close(), closemodal: () => $('#modal').close(),
   closeform: () => { if ($('#modal').open) $('#modal').close(); else { openForm = null; renderDrawer(); } },
-  copy: async () => { const a = $('.copytext'); try { await navigator.clipboard.writeText(a.value); } catch { a.select(); document.execCommand('copy'); } toast('Text copied'); }
+  copy: () => copyFrom($('.copytext'), 'Message copied'), copysub: () => copyFrom($('#msub'), 'Subject copied'),
+  savesign: () => { try { localStorage.setItem('po_sign', $('#sign').value.trim()); } catch { throw new Error('This browser is blocking saved settings.'); } renderMail(); toast('Signature saved'); }
 };
 document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-do],[data-filter],[data-form],[data-act],[data-open]'); if (!b) return;
+  const b = e.target.closest('[data-do],[data-tone],[data-mail],[data-filter],[data-form],[data-act],[data-open]'); if (!b) return;
   try {
     if (b.dataset.do) await DO[b.dataset.do]();
+    else if (b.dataset.mail) openMail(b.dataset.mail);
+    else if (b.dataset.tone) { tone = b.dataset.tone; renderMail(); $(`[data-tone="${tone}"]`).focus(); }
     else if (b.dataset.filter) { filter = filter===b.dataset.filter ? 'open' : b.dataset.filter; const f = b.dataset.filter, c = b.className.split(' ')[0]; render(); document.querySelector(`.${c}[data-filter="${f}"]`)?.focus(); }
     else if (b.dataset.form) { openForm = b.dataset.form; renderDrawer(); const f = $('#drawer form.f'); f?.querySelector('input:not([type=hidden]),textarea')?.focus({preventScroll:true}); f?.scrollIntoView({block:'center'}); }
     else if (b.dataset.act) {
@@ -483,9 +526,9 @@ function demo() {
   const P = (id,poNo,vendor,item,amount,ap,co='',ex='',re='') => ({id,poNo,vendor,item,amount,approvedDate:a(ap),terms:30,poLink:'',contactedDate:co===''?'':a(co),expectedDate:ex===''?'':a(ex),receivedDate:re===''?'':a(re),receivedBy:re===''?'':'Demo user',deliveryLink:'',cancelled:'',notes:'',createdBy:'',createdOn:''});
   const Y = (id,poId,prnNo,amount,su) => ({id,poId,prnNo,invoiceNo:'INV-'+prnNo.slice(-3),amount,submittedDate:a(su),submittedTo:'Finance staff A',dueDate:a(su-30),isFinal:'',prnLink:''});
   const R = (id,poId,paymentId,amount,d) => ({id,poId,paymentId,amount,paidDate:a(d),payRef:'TRX-'+id,slipLink:'',voided:''});
-  db.pos = [P('1','PO-1001','Contoh Aircond Services','Aircond servicing, level 3',8450,62,60,50,49), P('2','PO-1002','Sample Print Supplies','Printer toner, 24 units',5280,30,29,20,18), P('3','PO-1003','Demo Network Solutions','Access points and cabling',18900,21,20,4), P('4','PO-1004','Contoh Hardware Trading','Toilet fittings',1365.5,12,11,7,6), P('5','PO-1005','Sample Lift Maintenance','Lift repair, spare parts',12400,25,24,-6), P('6','PO-1006','Demo Safety Equipment','Fire extinguisher refill',2240,2), P('7','PO-1007','Contoh Office Furniture','Meeting room chairs, 20 units',6800,70,69,55,54), P('8','PO-1008','Demo Electrical Works','Main switchboard upgrade',40000,48,47,25,23)];
-  db.payments = [Y('a','1','PRN-501',8450,45), Y('b','2','PRN-514',5280,16), Y('c','5','PRN-509',6200,22), Y('d','7','PRN-498',6800,50), Y('e','8','PRN-511',40000,20)];
-  db.receipts = [R('801','5','c',6200,10), R('802','7','d',6800,24), R('803','8','e',20000,5)];
+  db.pos = [P('1','PO-1001','Contoh Aircond Services','Aircond servicing, level 3',8450,62,60,50,49), P('2','PO-1002','Sample Print Supplies','Printer toner, 24 units',5280,30,29,20,18), P('3','PO-1003','Demo Network Solutions','Access points and cabling',18900,21,20,4), P('4','PO-1004','Contoh Hardware Trading','Toilet fittings',1365.5,12,11,7,6), P('5','PO-1005','Sample Lift Maintenance','Lift repair, spare parts',12400,25,24,-6), P('6','PO-1006','Demo Safety Equipment','Fire extinguisher refill',2240,2), P('7','PO-1007','Contoh Office Furniture','Meeting room chairs, 20 units',6800,70,69,55,54), P('8','PO-1008','Demo Electrical Works','Main switchboard upgrade',40000,48,47,25,23), {...P('9','PO-1009','Sample Generator Rental','Standby generator set',7500,9,8,-10), payFirst:'yes'}, P('10','PO-1010','Contoh Signage Studio','Main entrance signage',3200,16,15,-4)];
+  db.payments = [Y('a','1','PRN-501',8450,45), Y('b','2','PRN-514',5280,16), Y('c','5','PRN-509',6200,22), Y('d','7','PRN-498',6800,50), Y('e','8','PRN-511',40000,20), Y('f','9','PRN-516',7500,6), Y('g','10','PRN-515',3200,13)];
+  db.receipts = [R('801','5','c',6200,10), R('802','7','d',6800,24), R('803','8','e',20000,5), R('804','10','g',3200,3)];
   db.queries = [{id:'q',poId:'2',askedDate:a(1),askedBy:'Finance staff B',question:'Where is the signed delivery order?',answer:'',answeredDate:''}];
   db.log = [{at:a(45)+' 10:12',user:'Demo user',poId:'1',poNo:'PO-1001',action:'Submitted PRN-501, RM 8450.00, to Finance staff A'}];
 }
