@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PO & Payment Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='9' y='3' width='19' height='23' rx='2' fill='%239c2f7f'/><rect x='6' y='5' width='19' height='23' rx='2' fill='%23efb934'/><rect x='3' y='7' width='19' height='23' rx='2' fill='%232456c8'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14233c;--soft:#51617a;--line:#d3dbe6;--page:#e8edf4;--sheet:#fff;--us:#2456c8;--vendor:#efb934;--finance:#9c2f7f;--done:#1f7a56;--late:#b8261b;color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--us);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.btn{border:1.5px solid var(--ink);background:none;border-radius:6px;padding:8px 14px;font-weight:600;white-space:nowrap}
+.btn:hover{background:#dbe3ee}
+.btn.main{background:var(--ink);color:#fff}.btn.main:hover{background:#274069}
+.btn:disabled{opacity:.55;cursor:wait}
+.link{border:0;background:none;padding:4px 0;color:var(--us);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+a{color:var(--us);font-weight:600}
+#demo{background:var(--ink);color:#fff;padding:9px 0;font-size:15px}
+header .wrap{display:flex;align-items:center;gap:12px;padding-top:20px;padding-bottom:20px;flex-wrap:wrap}
+header h1{font-size:20px;font-weight:700;margin-right:auto;line-height:1.2}
+.who{color:var(--soft);font-size:15px}
+.total{display:flex;align-items:baseline;gap:8px 20px;flex-wrap:wrap;margin:14px 0 16px}
+.total h2{font-size:clamp(28px,4.4vw,44px);font-weight:800;letter-spacing:-.025em;line-height:1.05}
+.total p{color:var(--soft)}
+/* the three copies: width follows the money */
+.copies{display:flex;gap:4px}
+.copy{border:0;text-align:left;padding:18px 20px 16px;min-width:215px;flex-basis:0;min-height:138px;display:flex;flex-direction:column;color:#fff;background:var(--c);transition:flex-grow .35s}
+.copy:first-child{border-radius:8px 0 0 8px}.copy:last-child{border-radius:0 8px 8px 0}
+.copy.vendor{color:var(--ink)}
+.copy b{font-size:17px;font-weight:700}
+.copy strong{font-size:25px;font-weight:700;letter-spacing:-.015em;margin-top:auto;white-space:nowrap}
+.copy span{font-size:15px}
+.copy[aria-pressed=true]{box-shadow:inset 0 -7px 0 var(--ink)}
+.us{--c:var(--us)}.vendor{--c:var(--vendor)}.finance{--c:var(--finance)}.done{--c:var(--done)}.cancelled{--c:#8592a6}
+.bar{display:flex;gap:6px 22px;align-items:center;margin:30px 0 10px;flex-wrap:wrap}
+.tab{border:0;background:none;padding:7px 0;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+.tab[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.bar input{margin-left:auto;width:270px;max-width:100%}
+input,textarea{border:1.5px solid #8f9db2;border-radius:6px;background:#fff;padding:9px 11px;width:100%}
+.list{background:var(--sheet);border-radius:8px;overflow:hidden;margin-bottom:60px}
+.row{display:grid;grid-template-columns:minmax(0,1.5fr) 190px minmax(0,1.15fr) 135px 150px;gap:20px;align-items:center;padding:15px 20px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}.row:hover{background:#f5f8fc}
+.row h3{font-size:17px;font-weight:700;line-height:1.3}
+.row h3 button{border:0;background:none;padding:0;font-weight:inherit;text-align:left}
+.row p{color:var(--soft);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{text-align:right;font-weight:700;white-space:nowrap}.amt small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.row .btn{justify-self:end}
+.track{display:flex;align-items:center}
+.track i{width:16px;height:16px;border-radius:50%;border:2.5px solid #b4bfce;background:#fff;flex:none}
+.track i+i{margin-left:26px;position:relative}
+.track i+i::before{content:"";position:absolute;right:15.5px;top:4.25px;width:22px;height:2.5px;background:#b4bfce}
+.track i.on{background:var(--ink);border-color:var(--ink)}.track i.on+i.on::before,.track i.on+i.now::before{background:var(--ink)}
+.track i.now{border:5px solid var(--c);width:20px;height:20px}
+.track i.now::before{right:15px!important;top:3.75px!important}
+.late{color:var(--late);font-weight:700}
+.state b{font-weight:600;display:block;line-height:1.3}.state span{font-size:15px;color:var(--soft)}.state span.late{color:var(--late)}
+.empty{padding:52px 24px;text-align:center}.empty p{color:var(--soft);margin:4px 0 16px}
+dialog{border:0;padding:0;color:inherit;background:#fff}
+dialog::backdrop{background:rgba(20,35,60,.5)}
+#drawer{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(560px,100vw);max-width:none;overflow:auto}
+#drawer[open]{animation:slide .22s ease-out}@keyframes slide{from{transform:translateX(50px);opacity:.3}}
+.dh{background:var(--c);color:#fff;padding:20px 26px 22px}.dh.vendor{color:var(--ink)}
+.dh .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:600}
+.dh .x{border:1.5px solid currentColor;background:none;border-radius:6px;padding:4px 12px;font-weight:600}
+.dh .x:focus-visible{outline-color:currentColor}
+.dh h2{font-size:27px;font-weight:800;line-height:1.15;letter-spacing:-.015em}
+.dh .big{font-size:20px;font-weight:700;margin-top:12px}
+.body{padding:24px 26px 50px}
+.steps{list-style:none;margin:0;padding:0}
+.steps>li{position:relative;padding:0 0 24px 36px}
+.steps>li::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;border:2.5px solid #b4bfce;background:#fff;z-index:1}
+.steps>li::after{content:"";position:absolute;left:8.75px;top:22px;bottom:-2px;width:2.5px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.on::before{background:var(--ink);border-color:var(--ink)}
+.steps>li.now::before{border:6px solid var(--c)}
+.steps h3{font-size:17px;font-weight:700}
+.meta{color:var(--soft)}.meta a{margin-right:12px}
+form.f{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#eef3f9;border-radius:8px;padding:18px;margin-top:10px}
+form.f label{font-weight:600;font-size:15px;display:block}form.f label input,form.f label textarea{font-weight:400;font-size:16px;margin-top:4px}
+form.f .w{grid-column:1/-1}
+form.f .chk{display:flex;gap:10px;align-items:center}.chk input{width:20px;height:20px;margin:0!important;flex:none}
+.err{color:var(--late);font-weight:600}.err:empty{display:none}
+.acts{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.pay{border:1.5px solid var(--line);border-radius:8px;padding:13px 15px;margin-top:10px}
+.pay .h{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.pay .log .h{font-weight:400}.pbar{height:8px;border-radius:4px;background:var(--line);margin:10px 0 6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--done)}
+.sec{border-top:1px solid var(--line);padding-top:20px;margin-top:4px}.sec+.sec{margin-top:24px}.sec h3{font-size:17px;margin-bottom:6px}
+.log{list-style:none;padding:0;margin:0;font-size:15px}.log li{padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.log li:first-child{border:0}.log span{color:var(--soft);display:block}
+#modal{width:min(560px,calc(100vw - 28px));border-radius:10px;padding:24px 26px}#modal h2{font-size:23px;font-weight:800;margin-bottom:4px}
+#modal form.f{background:none;padding:0}
+#modal textarea.copytext{height:280px;margin:14px 0}
+#login{min-height:100dvh;display:grid;grid-template-columns:1fr 1fr}
+#login .art{background:var(--us);border-right:26px solid var(--vendor);box-shadow:26px 0 0 var(--finance);color:#fff;padding:9vmin;display:flex;align-items:flex-end}
+#login .art h1{font-size:clamp(36px,5.4vw,72px);font-weight:800;letter-spacing:-.035em;line-height:1}
+#login form{align-self:center;justify-self:center;width:min(340px,calc(100% - 100px));margin-left:26px;display:grid;gap:16px}
+#login label{font-weight:600}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:8px;font-weight:600;z-index:9;max-width:calc(100vw - 32px)}
+@media(max-width:1020px){.row{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}.row .amt{grid-column:2;grid-row:1}.row .track{grid-column:1/-1}.row .state{grid-column:1}}
+@media(max-width:760px){
+.wrap{padding:0 16px}.copies{flex-direction:column}.copy{min-height:0;flex:none!important;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:14px 16px;border-radius:0!important}.copy strong{grid-column:2;grid-row:1;font-size:20px;margin:0}.copy span{grid-column:1/-1}
+.copy:first-child{border-radius:8px 8px 0 0!important}.copy:last-child{border-radius:0 0 8px 8px!important}
+.bar input{margin-left:0;width:100%}header h1{width:100%}
+#login{grid-template-columns:1fr;grid-template-rows:auto 1fr}#login .art{border-right:0;border-bottom:14px solid var(--vendor);box-shadow:0 14px 0 var(--finance);padding:56px 24px 28px}#login form{margin:40px 0;align-self:start;width:calc(100% - 48px)}
+.body,.dh{padding-left:18px;padding-right:18px}}
+@media(max-width:420px){form.f{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section id="login" hidden>
+  <div class="art"><h1>PO & Payment Tracker</h1></div>
+  <form>
+    <label>Username<input name="username" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="err" role="alert"></p>
+    <button class="btn main">Sign in</button>
+  </form>
+</section>
+<main id="app" hidden>
+  <div id="demo" hidden><div class="wrap">Demo with sample data. Nothing is saved until you set API_URL in this file.</div></div>
+  <header><div class="wrap">
+    <h1>PO & Payment Tracker</h1>
+    <span class="who" id="who"></span>
+    <button class="link" data-do="refresh">Refresh</button>
+    <button class="link" data-do="logout" id="out">Sign out</button>
+    <button class="btn" data-do="reminder">Finance reminder</button>
+    <button class="btn main" data-do="new" data-edit>New PO</button>
+  </div></header>
+  <div class="wrap">
+    <div class="total" id="total"></div>
+    <div class="copies" id="copies"></div>
+    <div class="bar"><span id="tabs" style="display:contents"></span><input id="q" type="search" placeholder="Search PO, vendor, PRN, item" aria-label="Search"></div>
+    <div class="list" id="list"></div>
+  </div>
+</main>
+<dialog id="drawer" aria-label="PO details"></dialog>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ============ SETTING: paste your Apps Script Web App URL here ============ */
+const API_URL = '';
+/* ========================================================================== */
+
+/* ===== CORE RULES (same block in Code.gs and index.html) ===== */
+var LIMITS = { usDays: 3, vendorDays: 14 }; // late after this many days
+function daysBetween(a, b) {
+  if (!a || !b) return 0;
+  var p = a.split('-'), q = b.split('-');
+  return Math.round((Date.UTC(+q[0], q[1] - 1, +q[2]) - Date.UTC(+p[0], p[1] - 1, +p[2])) / 86400000);
+}
+function addDays(a, n) {
+  var p = a.split('-');
+  return new Date(Date.UTC(+p[0], p[1] - 1, +p[2] + Number(n || 0))).toISOString().slice(0, 10);
+}
+function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+function prnState(y, receipts) { // how much of one PRN finance has paid
+  var list = receipts.filter(function (r) { return r.paymentId === y.id && !r.voided; });
+  var paid = Math.round(list.reduce(function (s, r) { return s + Number(r.amount); }, 0) * 100) / 100;
+  var left = Math.max(0, Math.round((Number(y.amount) - paid) * 100) / 100);
+  return { list: list, paid: paid, left: left, full: left < 0.005, last: list.map(function (r) { return r.paidDate; }).sort().pop() || '' };
+}
+function derive(po, db, today) {
+  var payments = db.payments, queries = db.queries, receipts = db.receipts;
+  var pays = payments.filter(function (x) { return x.poId === po.id; });
+  var qs = queries.filter(function (x) { return x.poId === po.id; });
+  var pending = pays.filter(function (x) { return !prnState(x, receipts).full; });
+  var done = pays.filter(function (x) { return prnState(x, receipts).full; });
+  var paid = pays.reduce(function (s, x) { return s + prnState(x, receipts).paid; }, 0);
+  var part = pending.some(function (x) { return prnState(x, receipts).paid > 0; });
+  var settled = !pending.length && done.length > 0 &&
+    (paid >= Number(po.amount) - 0.005 || done.some(function (x) { return x.isFinal; }));
+  var openQ = qs.filter(function (x) { return !x.answeredDate; })[0];
+  var lastPaid = done.map(function (x) { return prnState(x, receipts).last; }).sort().pop() || '';
+  var later = function (a, b) { return a > b ? a : b; };
+  var r = { paid: paid, left: settled ? 0 : Math.max(0, Number(po.amount) - paid), settled: settled,
+    pending: pending, openQ: openQ, late: false, lateDays: 0,
+    steps: [true, !!po.contactedDate, !!po.receivedDate, pending.length > 0 || settled, settled] };
+  if (po.cancelled) { r.holder = 'cancelled'; r.status = 'Cancelled'; r.next = ''; r.current = 0; r.since = po.approvedDate; r.left = 0; }
+  else if (settled && po.receivedDate) { r.holder = 'done'; r.status = 'Paid'; r.next = ''; r.current = 0; r.since = lastPaid; }
+  else if (openQ) { r.holder = 'us'; r.status = 'Finance has a question'; r.next = 'answer'; r.current = 4; r.since = openQ.askedDate; r.lateDays = daysBetween(r.since, today) - LIMITS.usDays; }
+  else if (pending.length) {
+    r.holder = 'finance'; r.status = part ? 'Part paid, waiting for balance' : 'Waiting for payment'; r.next = 'paid'; r.current = 5;
+    r.since = pending.map(function (x) { return x.submittedDate; }).sort()[0];
+    r.lateDays = Math.max.apply(null, pending.map(function (x) { return daysBetween(x.dueDate, today); }));
+  }
+  else if (po.receivedDate) { r.holder = 'us'; r.status = 'Received, PRN not submitted'; r.next = 'prn'; r.current = 4; r.since = later(po.receivedDate, lastPaid); r.lateDays = daysBetween(r.since, today) - LIMITS.usDays; }
+  else if (po.contactedDate) {
+    r.holder = 'vendor'; r.status = 'Waiting for delivery'; r.next = 'receive'; r.current = 3; r.since = later(po.contactedDate, lastPaid);
+    r.lateDays = po.expectedDate ? daysBetween(po.expectedDate, today) : daysBetween(r.since, today) - LIMITS.vendorDays;
+  }
+  else { r.holder = 'us'; r.status = 'Vendor not contacted'; r.next = 'contact'; r.current = 2; r.since = later(po.approvedDate, lastPaid); r.lateDays = daysBetween(r.since, today) - LIMITS.usDays; }
+  r.days = Math.max(0, daysBetween(r.since, today));
+  r.late = r.lateDays > 0;
+  return r;
+}
+function applyAction(db, action, data, user, today, newId) {
+  function fail(m) { throw new Error(m); }
+  function text(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 200); }
+  function date(v, label, required) {
+    v = text(v);
+    if (!v) { if (required) fail(label + ' is required.'); return ''; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v))) fail(label + ' is not a valid date.');
+    return v;
+  }
+  function past(v, label, required) { v = date(v, label, required); if (v > today) fail(label + ' cannot be in the future.'); return v; }
+  function money(v) { var n = Math.round(Number(String(v).replace(/,/g, '')) * 100) / 100; if (!(n > 0)) fail('Amount must be more than 0.'); return n; }
+  function link(v) { v = text(v, 1000); if (v && !/^https?:\/\/\S+$/i.test(v)) fail('Links must start with https://'); return v; }
+  function find(list, id, what) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; fail(what + ' not found. Refresh and try again.'); }
+  function must(v, label) { v = text(v); if (!v) fail(label + ' is required.'); return v; }
+  var po, rec, d = data || {}, has = function (k) { return Object.prototype.hasOwnProperty.call(d, k); };
+  function prn(n) { return /^prn/i.test(n) ? n : 'PRN ' + n; }
+  function rm(n) { return 'RM ' + Number(n).toFixed(2); }
+
+  if (action === 'savePO') {
+    var isNew = !d.id, before = isNew ? null : find(db.pos, d.id, 'PO');
+    var no = must(d.poNo, 'PO number');
+    if (db.pos.some(function (x) { return x.id !== d.id && x.poNo.toLowerCase() === no.toLowerCase(); })) fail('PO ' + no + ' is already in the tracker.');
+    rec = Object.assign({ contactedDate: '', expectedDate: '', receivedDate: '', receivedBy: '', deliveryLink: '', cancelled: '', createdBy: user, createdOn: today }, before || { id: newId() }, {
+      poNo: no, vendor: must(d.vendor, 'Vendor'), item: must(d.item, 'Item or service'), amount: money(d.amount),
+      approvedDate: past(d.approvedDate, 'Approved date', true), terms: Math.min(365, Math.max(0, Math.round(Number(d.terms) || 0))), poLink: link(d.poLink), notes: text(d.notes, 1000) });
+    if (isNew) db.pos.push(rec); else db.pos[db.pos.indexOf(before)] = rec;
+    return { table: 'pos', record: rec, poId: rec.id, log: isNew ? 'Added PO, ' + rm(rec.amount) : 'Edited PO details' + (before.amount !== rec.amount ? ', amount ' + rm(before.amount) + ' to ' + rm(rec.amount) : '') };
+  }
+  if (action === 'contact' || action === 'receive' || action === 'cancel') {
+    po = find(db.pos, d.id, 'PO'); var msg;
+    if (action === 'contact') {
+      var cd = past(d.contactedDate, 'Contacted date', true), ed = date(d.expectedDate, 'Expected delivery');
+      po.contactedDate = cd; po.expectedDate = ed; msg = 'Vendor contacted ' + cd + (ed ? ', delivery expected ' + ed : '');
+    } else if (action === 'receive') {
+      var rd = past(d.receivedDate, 'Received date', true), by = must(d.receivedBy, 'Received by'), dl = link(d.deliveryLink);
+      po.receivedDate = rd; po.receivedBy = by; po.deliveryLink = dl;
+      if (!po.contactedDate) po.contactedDate = rd;
+      msg = 'Received ' + rd + ' by ' + by;
+    } else { po.cancelled = d.cancelled ? 'yes' : ''; msg = d.cancelled ? 'Cancelled PO' : 'Reopened PO'; }
+    return { table: 'pos', record: po, poId: po.id, log: msg };
+  }
+  if (action === 'savePayment') {
+    po = find(db.pos, d.poId, 'PO');
+    var old = d.id ? find(db.payments, d.id, 'Payment') : null;
+    var amt = money(d.amount);
+    var others = db.payments.reduce(function (s, x) { return s + (x.poId === po.id && x.id !== d.id ? Number(x.amount) : 0); }, 0);
+    if (others + amt > Number(po.amount) + 0.005) fail('This is more than the PO amount. ' + rm(Math.max(0, po.amount - others)) + ' is left to claim. If the PO changed, edit its amount first.');
+    if (old && amt < prnState(old, db.receipts).paid - 0.005) fail('Finance has already paid ' + rm(prnState(old, db.receipts).paid) + ' on this PRN. The amount cannot be lower.');
+    var sd = past(d.submittedDate, 'Submitted date', true);
+    rec = Object.assign({}, old || { id: newId(), poId: po.id }, {
+      prnNo: must(d.prnNo, 'PRN number'), invoiceNo: text(d.invoiceNo), amount: amt, submittedDate: sd,
+      submittedTo: must(d.submittedTo, 'Name of the finance person'), dueDate: date(d.dueDate, 'Due date') || addDays(sd, po.terms), isFinal: d.isFinal ? 'yes' : '', prnLink: link(d.prnLink) });
+    if (old) db.payments[db.payments.indexOf(old)] = rec; else db.payments.push(rec);
+    return { table: 'payments', record: rec, poId: po.id, log: (old ? 'Edited ' : 'Submitted ') + prn(rec.prnNo) + ', ' + rm(amt) + ', to ' + rec.submittedTo };
+  }
+  if (action === 'addReceipt') {
+    var y = find(db.payments, d.paymentId, 'PRN'), st = prnState(y, db.receipts), got = money(d.amount);
+    if (got > st.left + 0.005) fail('Only ' + rm(st.left) + ' is left on this PRN.');
+    var pd = past(d.paidDate, 'Paid date', true), ref = text(d.payRef), slip = link(d.slipLink);
+    if (!ref && !slip) fail('Add a payment reference or a link to the slip before saving.');
+    rec = { id: newId(), poId: y.poId, paymentId: y.id, amount: got, paidDate: pd, payRef: ref, slipLink: slip, voided: '' };
+    db.receipts.push(rec);
+    var bal = prnState(y, db.receipts).left;
+    return { table: 'receipts', record: rec, poId: y.poId, log: 'Finance paid ' + rm(got) + ' on ' + prn(y.prnNo) + (ref ? ', ref ' + ref : '') + (bal ? ', balance ' + rm(bal) : ', fully paid') };
+  }
+  if (action === 'undoReceipt') {
+    rec = find(db.receipts, d.id, 'Payment'); rec.voided = 'yes';
+    return { table: 'receipts', record: rec, poId: rec.poId, log: 'Undid payment of ' + rm(rec.amount) + ' on ' + prn(find(db.payments, rec.paymentId, 'PRN').prnNo) };
+  }
+  if (action === 'ask') {
+    po = find(db.pos, d.poId, 'PO');
+    rec = { id: newId(), poId: po.id, askedDate: past(d.askedDate, 'Date asked', true), askedBy: text(d.askedBy), question: must(text(d.question, 1000).slice(0, 200), 'Question'), answer: '', answeredDate: '' };
+    db.queries.push(rec);
+    return { table: 'queries', record: rec, poId: po.id, log: 'Finance asked: ' + rec.question };
+  }
+  if (action === 'answer') {
+    rec = find(db.queries, d.id, 'Question');
+    var ans = must(d.answer, 'Answer'), ad = past(d.answeredDate, 'Date answered', true);
+    rec.answer = ans; rec.answeredDate = ad;
+    return { table: 'queries', record: rec, poId: rec.poId, log: 'Answered finance: ' + ans };
+  }
+  fail('Unknown action.');
+}
+/* ===== END CORE RULES ===== */
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tag = (w, no) => new RegExp('^' + w, 'i').test(no) ? no : w + ' ' + no;
+const rm = n => 'RM ' + Number(n || 0).toLocaleString('en-MY', {minimumFractionDigits:2, maximumFractionDigits:2});
+const nice = d => { if (!d) return ''; const [y,m,x] = d.split('-'); return +x + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m-1] + ' ' + y; };
+const localToday = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kuala_Lumpur', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+const DEMO = !API_URL;
+const NEXT = {contact:'Contact vendor', receive:'Mark received', prn:'Submit PRN', paid:'Record payment', answer:'Answer'};
+const HOLD = {us:'With us', vendor:'With vendor', finance:'With finance', done:'Paid', cancelled:'Cancelled'};
+let db = {pos:[], payments:[], queries:[], receipts:[], log:[]}, me = {name:'', role:'Viewer'}, today = localToday();
+let filter = 'open', openId = null, openForm = null, toastTimer;
+let token = ''; try { token = sessionStorage.getItem('po_token') || ''; } catch {}
+const setToken = t => { token = t; try { t ? sessionStorage.setItem('po_token', t) : sessionStorage.removeItem('po_token'); } catch {} };
+
+/* ---------- data ---------- */
+async function api(action, data) {
+  if (DEMO) {
+    if (action !== 'list') {
+      const copy = JSON.parse(JSON.stringify(db));
+      const r = applyAction(copy, action, data, me.name, today, () => 'd' + Math.random().toString(36).slice(2));
+      const no = copy.pos.find(p => p.id === r.poId).poNo;
+      copy.log.push({at: today + ' ' + new Date().toTimeString().slice(0,5), user: me.name, poId: r.poId, poNo: no, action: r.log});
+      db = copy;
+    }
+    return;
+  }
+  let res;
+  try { res = await (await fetch(API_URL, {method:'POST', body: JSON.stringify({action, data, token})})).json(); }
+  catch { throw new Error('Could not reach the Google Sheet. Check your internet, then the Web App URL and its access setting (Anyone).'); }
+  if (res.signedOut) { setToken(''); showLogin(res.error); }
+  if (!res.ok) throw new Error(res.error);
+  if (action === 'login') { setToken(res.token); return; }
+  if (action === 'logout') return;
+  db = res.db; me = res.user; today = res.today;
+}
+const D = p => derive(p, db, today);
+const canEdit = () => me.role === 'Editor';
+
+/* ---------- main screen ---------- */
+function timeText(s) {
+  if (s.holder === 'done') return {t:'on ' + nice(s.since)};
+  if (s.holder === 'cancelled') return {t:''};
+  if (s.late) return {t: plural(s.lateDays,'day') + ' late, ' + plural(s.days,'day') + ' in this step', late:1};
+  return {t: s.days ? plural(s.days,'day') + ' in this step' : 'Since today'};
+}
+function render() {
+  const all = db.pos.map(p => ({p, s: D(p)}));
+  const open = all.filter(x => ['us','vendor','finance'].includes(x.s.holder));
+  const sum = l => l.reduce((a,x) => a + x.s.left, 0), total = sum(open);
+  const year = today.slice(0,4), paidYear = db.receipts.filter(x => !x.voided && x.paidDate.startsWith(year)).reduce((a,x) => a + x.amount, 0);
+  $('#who').textContent = me.name + (canEdit() ? '' : ' (view only)');
+  document.querySelectorAll('[data-edit]').forEach(b => b.hidden = !canEdit());
+  $('#total').innerHTML = `<h2>${rm(total)} still to be paid</h2><p>${plural(open.length,'open PO')}, ${rm(paidYear)} paid in ${year}</p>`;
+  $('#copies').innerHTML = ['us','vendor','finance'].map(h => {
+    const l = open.filter(x => x.s.holder === h), late = l.filter(x => x.s.late).length;
+    return `<button class="copy ${h}" data-filter="${h}" aria-pressed="${filter===h}" style="flex-grow:${total ? Math.max(sum(l)/total,.02) : 1}"><b>${HOLD[h]}</b><strong>${rm(sum(l))}</strong><span>${plural(l.length,'PO')}${late ? ', ' + late + ' late' : ''}</span></button>`;
+  }).join('');
+  const T = {open:['Open',open], late:['Late',open.filter(x => x.s.late)], question:['Finance questions',open.filter(x => x.s.openQ)], done:['Paid',all.filter(x => x.s.holder==='done')], all:['All',all]};
+  $('#tabs').innerHTML = Object.entries(T).map(([k,[n,l]]) => `<button class="tab" data-filter="${k}" aria-pressed="${filter===k}">${n} ${l.length}</button>`).join('');
+  let list = T[filter] ? T[filter][1] : open.filter(x => x.s.holder === filter);
+  const q = $('#q').value.trim().toLowerCase();
+  if (q) list = list.filter(({p}) => [p.poNo,p.vendor,p.item,p.notes,...db.payments.filter(y => y.poId===p.id).flatMap(y => [y.prnNo,y.invoiceNo])].join(' ').toLowerCase().includes(q));
+  const done = x => ['done','cancelled'].includes(x.s.holder);
+  list = [...list].sort((a,b) => done(a)-done(b) || (done(a) ? b.s.since.localeCompare(a.s.since) : b.s.late-a.s.late || b.s.lateDays-a.s.lateDays));
+  $('#list').innerHTML = list.map(({p,s}) => {
+    const t = timeText(s);
+    return `<div class="row ${s.holder}" data-open="${esc(p.id)}">
+      <div style="min-width:0"><h3><button>${esc(p.vendor)}</button></h3><p title="${esc(p.item)}">${esc(tag('PO',p.poNo))}, ${esc(p.item)}</p></div>
+      <div class="track" role="img" aria-label="${esc(HOLD[s.holder])}: ${esc(s.status)}">${s.steps.map((on,i) => `<i class="${s.current===i+1?'now':on?'on':''}"></i>`).join('')}</div>
+      <div class="state"><b>${esc(s.status)}</b><span class="${t.late?'late':''}">${t.t}</span></div>
+      <div class="amt">${rm(p.amount)}${s.paid && !s.settled ? `<small>${rm(s.left)} left</small>` : ''}</div>
+      ${canEdit() && s.next ? `<button class="btn" data-open="${esc(p.id)}">${NEXT[s.next]}</button>` : '<span></span>'}
+    </div>`; }).join('') || (db.pos.length
+      ? `<div class="empty"><h3>Nothing here</h3><p>${q ? 'No PO matches your search.' : 'No PO is in this group right now.'}</p><button class="btn" data-do="clear">Show open POs</button></div>`
+      : `<div class="empty"><h3>No POs yet</h3><p>Add one as soon as it is approved.</p>${canEdit() ? '<button class="btn main" data-do="new">New PO</button>' : ''}</div>`);
+}
+
+/* ---------- forms ---------- */
+const inp = (label, name, value='', o={}) => `<label class="${o.w?'w':''}">${label}<input name="${name}" value="${esc(value)}" type="${o.type||'text'}" ${o.req?'required':''} ${o.extra||''}></label>`;
+const day = (label, name, value, o={}) => inp(label, name, value, {type:'date', ...o, extra: o.future ? '' : `max="${today}"`});
+const url = (label, name, value) => inp(label, name, value, {type:'url', w:1, extra:'placeholder="https://"'});
+const area = (label, name, value='', req=0) => `<label class="w">${label}<textarea name="${name}" rows="3" ${req?'required':''} maxlength="${name==='notes'?1000:200}">${esc(value)}</textarea></label>`;
+const form = (action, hidden, fields, button, toast, cancel=1) => `<form class="f" data-action="${action}" data-toast="${toast}">${Object.entries(hidden).map(([k,v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join('')}${fields}<p class="err w" role="alert"></p><div class="acts w"><button class="btn main">${button}</button>${cancel ? '<button type="button" class="link" data-do="closeform">Cancel</button>' : ''}</div></form>`;
+const money = 'inputmode="decimal" min="0.01" step="0.01"';
+const poForm = (p={}) => form('savePO', p.id ? {id:p.id} : {},
+  inp('PO number','poNo',p.poNo,{req:1}) + inp('Amount (RM)','amount',p.amount,{req:1,type:'number',extra:money}) + inp('Vendor','vendor',p.vendor,{req:1,w:1,extra:'list="vendors"'}) +
+  `<datalist id="vendors">${[...new Set(db.pos.map(x => x.vendor))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>` +
+  inp('Item or service','item',p.item,{req:1,w:1}) + day('Approved date','approvedDate',p.approvedDate || today,{req:1}) + inp('Payment term (days)','terms',p.terms ?? 30,{type:'number',extra:'min="0" max="365"'}) +
+  url('Link to PO document','poLink',p.poLink) + area('Notes','notes',p.notes), p.id ? 'Save changes' : 'Add PO', p.id ? 'Changes saved' : 'PO added');
+function prnForm(p, s, y) {
+  const used = db.payments.filter(x => x.poId===p.id && x.id!==y?.id).reduce((a,x) => a + x.amount, 0);
+  return form('savePayment', {poId:p.id, ...(y ? {id:y.id} : {})},
+    inp('PRN number','prnNo',y?.prnNo,{req:1}) + inp('Invoice number','invoiceNo',y?.invoiceNo) + inp('Amount (RM)','amount',y?.amount ?? Math.max(0,p.amount-used).toFixed(2),{req:1,type:'number',extra:money}) +
+    inp('Received in finance by','submittedTo',y?.submittedTo,{req:1}) + day('Submitted date','submittedDate',y?.submittedDate || today,{req:1}) + day('Payment due','dueDate',y?.dueDate || addDays(today,p.terms),{future:1}) +
+    url('Link to PRN and invoice','prnLink',y?.prnLink) + `<label class="w chk"><input type="checkbox" name="isFinal" value="yes" ${y?.isFinal?'checked':''}>Final payment, even if less than the PO amount</label>`,
+    y ? 'Save changes' : 'Submit PRN', y ? 'Changes saved' : 'PRN submitted');
+}
+
+/* ---------- drawer ---------- */
+const btn = (f, label, cls='link') => canEdit() ? `<button class="${cls}" data-form="${f}">${label}</button>` : '';
+const lnk = (u, label) => /^https?:\/\//i.test(u||'') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${label}</a>` : '';
+function defaultForm(p) { const s = D(p); return !canEdit() ? null : s.next==='paid' ? 'paid:'+s.pending[0].id : s.next==='answer' ? 'answer:'+s.openQ.id : s.next || null; }
+function renderDrawer() {
+  const p = db.pos.find(x => x.id === openId); if (!p) return;
+  const s = D(p), F = canEdit() ? openForm : null, t = timeText(s);
+  const pays = db.payments.filter(x => x.poId===p.id), qs = db.queries.filter(x => x.poId===p.id), log = db.log.filter(x => x.poId===p.id).reverse();
+  const live = !['done','cancelled'].includes(s.holder), claimed = pays.reduce((a,x) => a + x.amount, 0);
+  const li = (n, title, body) => `<li class="${s.current===n?'now':s.steps[n-1]?'on':''}"><h3>${title}</h3>${body}</li>`;
+  const contact = F==='contact' ? form('contact',{id:p.id}, day('Contacted on','contactedDate',p.contactedDate||today,{req:1}) + day('Expected delivery','expectedDate',p.expectedDate,{future:1}),'Save','Vendor contact saved')
+    : p.contactedDate ? `<p class="meta">${nice(p.contactedDate)}${p.expectedDate ? ', delivery expected ' + nice(p.expectedDate) : ''}</p>${btn('contact','Edit')}` : live ? btn('contact','Record vendor contact') : '';
+  const receive = F==='receive' ? form('receive',{id:p.id}, day('Received or completed on','receivedDate',p.receivedDate||today,{req:1}) + inp('Received by','receivedBy',p.receivedBy||me.name,{req:1}) + url('Link to delivery order or photo','deliveryLink',p.deliveryLink),'Mark received','Marked received')
+    : p.receivedDate ? `<p class="meta">${nice(p.receivedDate)}, received by ${esc(p.receivedBy)}</p><p class="meta">${lnk(p.deliveryLink,'Delivery order')}</p>${btn('receive','Edit')}` : live ? btn('receive','Record delivery') : '';
+  const payCards = pays.map(y => { const z = prnState(y, db.receipts), over = !z.full && y.dueDate < today; return F==='pay:'+y.id ? prnForm(p,s,y) : `<div class="pay"><div class="h"><span>${esc(tag('PRN',y.prnNo))}</span><span>${rm(y.amount)}</span></div>
+      <p class="meta">Given to ${esc(y.submittedTo)} on ${nice(y.submittedDate)}${y.invoiceNo ? ', invoice ' + esc(y.invoiceNo) : ''}</p>
+      <p class="${over ? 'late' : 'meta'}">${z.full ? 'Fully paid ' + nice(z.last) : 'Due ' + nice(y.dueDate) + (over ? ', ' + plural(daysBetween(y.dueDate,today),'day') + ' late' : '')}</p>
+      ${z.list.length ? `<div class="pbar" aria-hidden="true"><i style="width:${Math.min(100, z.paid/y.amount*100)}%"></i></div>
+      <div class="h"><span>${rm(z.paid)} paid</span><span>${z.full ? 'No balance' : 'Balance ' + rm(z.left)}</span></div>
+      <ul class="log">${z.list.map(r => `<li><div class="h"><b>${rm(r.amount)}</b>${canEdit() ? `<button class="link" style="padding:0" data-act="undoReceipt" data-id="${esc(r.id)}">Undo</button>` : ''}</div><span>${nice(r.paidDate)}${r.payRef ? ', ref ' + esc(r.payRef) : ''} ${lnk(r.slipLink,'Payment slip')}</span></li>`).join('')}</ul>` : ''}
+      <p class="meta">${lnk(y.prnLink,'PRN and invoice')}</p>
+      ${F==='paid:'+y.id ? form('addReceipt',{paymentId:y.id}, inp('Amount paid (RM)','amount',z.left.toFixed(2),{req:1,type:'number',extra:money+` max="${z.left}"`}) + day('Paid on','paidDate',today,{req:1}) + `<p class="w meta" data-left="${z.left}">Paid in full. Change the amount if finance paid only part.</p>` + inp('Payment reference','payRef','',{w:1}) + url('Link to payment slip','slipLink'),'Save payment','Payment saved')
+        : `<div class="acts">${z.full ? '' : btn('paid:'+y.id, z.paid ? 'Record next payment' : 'Record payment')}${btn('pay:'+y.id,'Edit')}</div>`}</div>`; }).join('');
+  const prn = payCards + (F==='prn' ? prnForm(p,s) : live && !s.settled && claimed < p.amount-.005 ? btn('prn', pays.length ? 'Add another PRN' : 'Submit PRN') : '');
+  const ques = qs.map(x => `<div class="pay"><p><b>${esc(x.question)}</b></p><p class="meta">Asked ${nice(x.askedDate)}${x.askedBy ? ' by ' + esc(x.askedBy) : ''}</p>${x.answeredDate ? `<p style="margin-top:6px">${esc(x.answer)}</p><p class="meta">Answered ${nice(x.answeredDate)}</p>` : F==='answer:'+x.id ? form('answer',{id:x.id}, area('Our answer','answer','',1) + day('Answered on','answeredDate',today,{req:1}),'Save answer','Answer saved') : btn('answer:'+x.id,'Answer')}</div>`).join('');
+  $('#drawer').innerHTML = `<div class="dh ${s.holder}"><div class="top"><span>${HOLD[s.holder]}</span><button class="x" data-do="close">Close</button></div><h2>${esc(p.vendor)}</h2><p>${esc(tag('PO',p.poNo))}, ${esc(p.item)}</p><p class="big">${rm(p.amount)}</p><p>${esc(s.status)}${t.t ? ', ' + t.t : ''}</p></div>
+  <div class="body">${F==='edit' ? poForm(p) : `<ol class="steps ${s.holder}">
+    ${li(1,'PO approved',`<p class="meta">${nice(p.approvedDate)}, ${p.terms}-day payment term</p>${p.notes ? `<p class="meta">${esc(p.notes)}</p>` : ''}<p class="meta">${lnk(p.poLink,'PO document')}</p>${btn('edit','Edit PO')}`)}
+    ${li(2,'Vendor contacted',contact)}${li(3,'Goods or service received',receive)}${li(4,'PRN submitted to finance',prn)}
+    ${li(5,'Paid',`<p class="meta">${rm(s.paid)} paid${s.left ? ', ' + rm(s.left) + ' left' : ''}</p>`)}</ol>
+  <div class="sec"><h3>Questions from finance</h3>${ques || (F==='ask' ? '' : '<p class="meta">None so far.</p>')}${F==='ask' ? form('ask',{poId:p.id}, area('What did they ask?','question','',1) + inp('Asked by','askedBy') + day('Asked on','askedDate',today,{req:1}),'Save question','Question saved') : live && !s.openQ ? btn('ask','Record a question') : ''}</div>
+  <div class="sec"><h3>History</h3><ul class="log">${log.map(x => `<li>${esc(x.action)}<span>${nice(x.at.slice(0,10))} ${esc(x.at.slice(11))}, ${esc(x.user)}</span></li>`).join('') || '<li>No changes yet.</li>'}</ul></div>
+  ${canEdit() && s.holder!=='done' ? `<div class="sec"><button class="link" data-act="cancel" data-id="${esc(p.id)}" data-cancelled="${p.cancelled?'':'yes'}">${p.cancelled ? 'Reopen this PO' : 'Cancel this PO'}</button></div>` : ''}`}</div>`;
+}
+function openPO(id) { openId = id; openForm = defaultForm(db.pos.find(p => p.id===id)); renderDrawer(); if (!$('#drawer').open) $('#drawer').showModal(); $('#drawer').scrollTop = 0; }
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3500);
+  const host = $('#modal').open ? $('#modal') : $('#drawer').open ? $('#drawer') : document.body; host.append(t); }
+function park() { document.body.append($('#toast')); }
+
+/* ---------- finance reminder text ---------- */
+function reminder() {
+  const rows = db.payments.filter(y => !prnState(y, db.receipts).full && !db.pos.find(p => p.id===y.poId)?.cancelled).sort((a,b) => a.dueDate.localeCompare(b.dueDate));
+  const text = 'Hi,\n\nThese payments are still pending on our side. Could you let us know the expected payment date for each?\n\n' + rows.map((y,i) => { const p = db.pos.find(x => x.id===y.poId), l = daysBetween(y.dueDate,today), z = prnState(y, db.receipts);
+    return `${i+1}. ${p.vendor}, ${rm(z.left)}${z.paid ? ` balance (${rm(z.paid)} of ${rm(y.amount)} paid)` : ''}\n   ${tag('PO',p.poNo)}, ${tag('PRN',y.prnNo)}${y.invoiceNo ? ', invoice ' + y.invoiceNo : ''}\n   Given to ${y.submittedTo} on ${nice(y.submittedDate)}, due ${nice(y.dueDate)}${l>0 ? ` (${plural(l,'day')} late)` : ''}`; }).join('\n\n') + '\n\nThank you.';
+  $('#modal').innerHTML = rows.length ? `<h2>Finance reminder</h2><p class="meta">${plural(rows.length,'unpaid PRN')}. Copy this into your email.</p><textarea class="copytext" aria-label="Reminder text">${esc(text)}</textarea><div class="acts"><button class="btn main" data-do="copy">Copy text</button><button class="link" data-do="closemodal">Close</button></div>`
+    : `<h2>Finance reminder</h2><p class="meta" style="margin-bottom:16px">No unpaid PRN right now.</p><button class="btn" data-do="closemodal">Close</button>`;
+  $('#modal').showModal();
+}
+
+/* ---------- events ---------- */
+async function load() { await api('list'); $('#login').hidden = true; $('#app').hidden = false; render(); }
+function showLogin(msg='') { ['#drawer','#modal'].forEach(d => $(d).open && $(d).close()); $('#app').hidden = true; $('#login').hidden = false; $('#login .err').textContent = msg; }
+const DO = {
+  refresh: async () => { await load(); toast('Up to date'); },
+  logout: async () => { try { await api('logout'); } catch {} setToken(''); db = {pos:[],payments:[],queries:[],receipts:[],log:[]}; showLogin(); },
+  new: () => { $('#modal').innerHTML = '<h2>New PO</h2>' + poForm(); $('#modal').showModal(); },
+  reminder, clear: () => { filter = 'open'; $('#q').value = ''; render(); },
+  close: () => $('#drawer').close(), closemodal: () => $('#modal').close(),
+  closeform: () => { if ($('#modal').open) $('#modal').close(); else { openForm = null; renderDrawer(); } },
+  copy: async () => { const a = $('.copytext'); try { await navigator.clipboard.writeText(a.value); } catch { a.select(); document.execCommand('copy'); } toast('Text copied'); }
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-do],[data-filter],[data-form],[data-act],[data-open]'); if (!b) return;
+  try {
+    if (b.dataset.do) await DO[b.dataset.do]();
+    else if (b.dataset.filter) { filter = filter===b.dataset.filter ? 'open' : b.dataset.filter; const f = b.dataset.filter, c = b.className.split(' ')[0]; render(); document.querySelector(`.${c}[data-filter="${f}"]`)?.focus(); }
+    else if (b.dataset.form) { openForm = b.dataset.form; renderDrawer(); const f = $('#drawer form.f'); f?.querySelector('input:not([type=hidden]),textarea')?.focus({preventScroll:true}); f?.scrollIntoView({block:'center'}); }
+    else if (b.dataset.act) {
+      if (b.dataset.act==='cancel' && b.dataset.cancelled && b.dataset.sure!=='1') { b.dataset.sure = '1'; b.textContent = 'Press again to cancel this PO'; return; }
+      b.disabled = true; await api(b.dataset.act, {id:b.dataset.id, cancelled:b.dataset.cancelled}); openForm = null; render(); renderDrawer(); toast('Saved');
+    }
+    else openPO(b.dataset.open);
+  } catch (err) { b.disabled = false; toast(err.message); }
+});
+document.addEventListener('submit', async e => {
+  const f = e.target; e.preventDefault(); const err = f.querySelector('.err'), b = f.querySelector('.btn.main'), data = Object.fromEntries(new FormData(f)), label = b.textContent;
+  err.textContent = ''; b.disabled = true; b.textContent = 'Please wait';
+  try {
+    if (f.closest('#login')) { await api('login', data); await load(); f.reset(); }
+    else { await api(f.dataset.action, data); const inModal = !!f.closest('#modal'); if (inModal) $('#modal').close(); openForm = null; render(); if (!inModal) renderDrawer(); toast(f.dataset.toast); }
+  } catch (x) { err.textContent = x.message; }
+  b.disabled = false; b.textContent = label;
+});
+// Payment due follows the submitted date
+document.addEventListener('change', e => { if (e.target.name==='submittedDate' && e.target.value) { const p = db.pos.find(x => x.id===openId); e.target.form.dueDate.value = addDays(e.target.value, p.terms); } });
+$('#q').addEventListener('input', render);
+// Show the balance while typing a part payment
+document.addEventListener('input', e => { const n = e.target.name==='amount' && e.target.form?.querySelector('[data-left]'); if (!n) return; const bal = Math.round((n.dataset.left - e.target.value) * 100) / 100;
+  n.textContent = !(e.target.value > 0) ? 'Enter the amount finance paid.' : bal > 0 ? 'Balance after this: ' + rm(bal) : bal === 0 ? 'Paid in full. No balance left.' : 'More than the ' + rm(n.dataset.left) + ' still owed.'; });
+['#drawer','#modal'].forEach(d => { $(d).addEventListener('click', e => { if (e.target===$(d) && d==='#drawer') $(d).close(); }); $(d).addEventListener('close', park); });
+
+/* ---------- demo data (invented vendors) ---------- */
+function demo() {
+  const a = n => addDays(today, -n); me = {name:'Demo user', role:'Editor'};
+  const P = (id,poNo,vendor,item,amount,ap,co='',ex='',re='') => ({id,poNo,vendor,item,amount,approvedDate:a(ap),terms:30,poLink:'',contactedDate:co===''?'':a(co),expectedDate:ex===''?'':a(ex),receivedDate:re===''?'':a(re),receivedBy:re===''?'':'Demo user',deliveryLink:'',cancelled:'',notes:'',createdBy:'',createdOn:''});
+  const Y = (id,poId,prnNo,amount,su) => ({id,poId,prnNo,invoiceNo:'INV-'+prnNo.slice(-3),amount,submittedDate:a(su),submittedTo:'Finance staff A',dueDate:a(su-30),isFinal:'',prnLink:''});
+  const R = (id,poId,paymentId,amount,d) => ({id,poId,paymentId,amount,paidDate:a(d),payRef:'TRX-'+id,slipLink:'',voided:''});
+  db.pos = [P('1','PO-1001','Contoh Aircond Services','Aircond servicing, level 3',8450,62,60,50,49), P('2','PO-1002','Sample Print Supplies','Printer toner, 24 units',5280,30,29,20,18), P('3','PO-1003','Demo Network Solutions','Access points and cabling',18900,21,20,4), P('4','PO-1004','Contoh Hardware Trading','Toilet fittings',1365.5,12,11,7,6), P('5','PO-1005','Sample Lift Maintenance','Lift repair, spare parts',12400,25,24,-6), P('6','PO-1006','Demo Safety Equipment','Fire extinguisher refill',2240,2), P('7','PO-1007','Contoh Office Furniture','Meeting room chairs, 20 units',6800,70,69,55,54), P('8','PO-1008','Demo Electrical Works','Main switchboard upgrade',40000,48,47,25,23)];
+  db.payments = [Y('a','1','PRN-501',8450,45), Y('b','2','PRN-514',5280,16), Y('c','5','PRN-509',6200,22), Y('d','7','PRN-498',6800,50), Y('e','8','PRN-511',40000,20)];
+  db.receipts = [R('801','5','c',6200,10), R('802','7','d',6800,24), R('803','8','e',20000,5)];
+  db.queries = [{id:'q',poId:'2',askedDate:a(1),askedBy:'Finance staff B',question:'Where is the signed delivery order?',answer:'',answeredDate:''}];
+  db.log = [{at:a(45)+' 10:12',user:'Demo user',poId:'1',poNo:'PO-1001',action:'Submitted PRN-501, RM 8450.00, to Finance staff A'}];
+}
+if (DEMO) { demo(); $('#demo').hidden = false; $('#out').hidden = true; load(); }
+else if (token) load().catch(e => { if ($('#login').hidden) showLogin(e.message); });
+else showLogin();
+</script>
+</body>
+</html>
